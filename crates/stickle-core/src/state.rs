@@ -28,8 +28,8 @@ impl Default for WindowState {
     fn default() -> Self {
         WindowState {
             open: false,
-            width: 300,
-            height: 300,
+            width: 420,
+            height: 420,
         }
     }
 }
