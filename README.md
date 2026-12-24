@@ -2,7 +2,8 @@
 
 Sticky notes for the Linux desktop, written in Rust with GTK 4 and libadwaita.
 
-- Checklists, seven colors, light and dark style, adjustable text size
+- Checklists, light and dark style, adjustable text size
+- Seven colors, and each new note gets a different one
 - All notes in one window, with search that ignores case and accents
 - Notes that were open come back when Stickle starts
 - On GNOME, notes can stay on top of other windows and open where you left them

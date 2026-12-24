@@ -160,7 +160,17 @@ impl App {
     }
 
     fn new_note(self: &Rc<Self>) {
-        let color = self.state.borrow().last_color;
+        let color = {
+            let store = self.store.borrow();
+            let windows = self.windows.borrow();
+            let open: Vec<_> = windows
+                .keys()
+                .filter_map(|id| store.get(id))
+                .map(|note| note.color)
+                .collect();
+            Color::for_new_note(self.state.borrow().last_color, &open)
+        };
+        self.state.borrow_mut().last_color = Some(color);
         let id = self.store.borrow_mut().create(color);
         self.open_note(&id);
     }
@@ -330,9 +340,9 @@ impl App {
         }
     }
 
-    /// New notes start in the color that was picked last.
+    /// The next new note gets a different color than this one.
     pub fn remember_color(self: &Rc<Self>, color: Color) {
-        self.state.borrow_mut().last_color = color;
+        self.state.borrow_mut().last_color = Some(color);
         self.save_state_later();
     }
 

@@ -48,6 +48,19 @@ impl Color {
     pub fn from_name(name: &str) -> Option<Color> {
         Color::ALL.into_iter().find(|color| color.name() == name)
     }
+
+    /// The color of a new note: never the last one again, and one that no open
+    /// note has while there is such a color.
+    pub fn for_new_note(last: Option<Color>, open: &[Color]) -> Color {
+        // Steps of three put colors that look alike, as yellow and orange, apart.
+        const STEP: usize = 3;
+        let first = last.map_or(0, |last| last as usize + STEP);
+        (0..Color::ALL.len())
+            .map(|turn| Color::ALL[(first + turn * STEP) % Color::ALL.len()])
+            .filter(|color| Some(*color) != last)
+            .min_by_key(|color| open.iter().filter(|other| *other == color).count())
+            .unwrap_or_default()
+    }
 }
 
 /// A note's file name without the .md ending.
@@ -254,6 +267,37 @@ mod tests {
         let note = parse("---\ncolor: mauve\nfont_size: 900\ncreated: soon\n---\nx");
         assert_eq!((note.color, note.font_size), (Color::Yellow, MAX_FONT_SIZE));
         assert_eq!(note.created, Timestamp::UNIX_EPOCH);
+    }
+
+    #[test]
+    fn new_notes_differ_in_color() {
+        assert_eq!(Color::for_new_note(None, &[]), Color::Yellow);
+
+        // Seven notes in a row get seven colors, and then it starts over.
+        let mut colors = Vec::new();
+        for _ in 0..14 {
+            colors.push(Color::for_new_note(colors.last().copied(), &colors));
+        }
+        for color in Color::ALL {
+            assert_eq!(
+                colors[..7].iter().filter(|other| **other == color).count(),
+                1
+            );
+        }
+        assert!(colors.windows(2).all(|pair| pair[0] != pair[1]));
+
+        // A color that is not on the desktop yet goes first.
+        let open = [Color::Purple, Color::Gray, Color::Pink];
+        assert_eq!(
+            Color::for_new_note(Some(Color::Yellow), &open),
+            Color::Green
+        );
+        // The last color stays out even when it is the only one not open.
+        let open = Color::ALL.map(|color| match color {
+            Color::Blue => Color::Gray,
+            other => other,
+        });
+        assert_ne!(Color::for_new_note(Some(Color::Blue), &open), Color::Blue);
     }
 
     #[test]

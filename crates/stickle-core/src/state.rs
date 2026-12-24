@@ -12,7 +12,8 @@ use crate::{Color, NoteId};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct State {
-    pub last_color: Color,
+    /// The color last given to a note, so that the next new one differs.
+    pub last_color: Option<Color>,
     pub windows: BTreeMap<NoteId, WindowState>,
 }
 
@@ -69,7 +70,7 @@ mod tests {
         assert_eq!(State::load(&path), State::default());
 
         let mut state = State {
-            last_color: Color::Green,
+            last_color: Some(Color::Green),
             ..State::default()
         };
         let window = WindowState {
@@ -83,9 +84,11 @@ mod tests {
         state.save(&path).unwrap();
         assert_eq!(State::load(&path), state);
 
-        let older = r#"{"windows": {"a": {"open": true, "width": 250, "height": 400}}}"#;
+        let older = r#"{"last_color": "pink", "windows": {"a": {"open": true, "width": 250, "height": 400}}}"#;
         std::fs::write(&path, older).unwrap();
-        let window = State::load(&path).windows[&NoteId::new("a").unwrap()];
+        let state = State::load(&path);
+        assert_eq!(state.last_color, Some(Color::Pink));
+        let window = state.windows[&NoteId::new("a").unwrap()];
         assert_eq!(
             (window.width, window.pinned, window.position),
             (250, false, None)
