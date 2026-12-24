@@ -29,7 +29,7 @@ impl Default for WindowState {
         WindowState {
             open: false,
             width: 420,
-            height: 420,
+            height: 590,
         }
     }
 }
