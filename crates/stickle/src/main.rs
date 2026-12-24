@@ -1,0 +1,14 @@
+mod app;
+mod debounce;
+mod editor;
+mod note_window;
+mod overview;
+mod style;
+
+fn main() -> gtk::glib::ExitCode {
+    if std::env::args().any(|arg| arg == "--version") {
+        println!("stickle {}", env!("CARGO_PKG_VERSION"));
+        return gtk::glib::ExitCode::SUCCESS;
+    }
+    app::run()
+}

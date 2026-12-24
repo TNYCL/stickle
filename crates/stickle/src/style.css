@@ -1,0 +1,62 @@
+.yellow { --note-bg: #fff3b0; --note-bar: #fde68a; --note-fg: #3d3400; }
+.orange { --note-bg: #ffe3c9; --note-bar: #ffd0a5; --note-fg: #4a2400; }
+.pink   { --note-bg: #ffdbe7; --note-bar: #ffc4d7; --note-fg: #4a0f25; }
+.purple { --note-bg: #e9e1ff; --note-bar: #d9ccff; --note-fg: #2c1a57; }
+.blue   { --note-bg: #d8eaff; --note-bar: #bfddff; --note-fg: #0d2f52; }
+.green  { --note-bg: #daf3d5; --note-bar: #c1e8ba; --note-fg: #15401a; }
+.gray   { --note-bg: #f1f1f1; --note-bar: #e2e2e2; --note-fg: #2e2e2e; }
+
+.dark.yellow, .dark .yellow { --note-bg: #453d18; --note-bar: #554b1c; --note-fg: #fbf1c4; }
+.dark.orange, .dark .orange { --note-bg: #4d321b; --note-bar: #5e3e22; --note-fg: #ffe3cc; }
+.dark.pink,   .dark .pink   { --note-bg: #4e2838; --note-bar: #5f3145; --note-fg: #ffdbe7; }
+.dark.purple, .dark .purple { --note-bg: #392f54; --note-bar: #473a68; --note-fg: #e9e0ff; }
+.dark.blue,   .dark .blue   { --note-bg: #21384f; --note-bar: #294663; --note-fg: #d8eaff; }
+.dark.green,  .dark .green  { --note-bg: #26402a; --note-bar: #2f5034; --note-fg: #d9f3d5; }
+.dark.gray,   .dark .gray   { --note-bg: #343438; --note-bar: #414146; --note-fg: #ededed; }
+
+window.note {
+  --window-bg-color: var(--note-bg);
+  --window-fg-color: var(--note-fg);
+  --view-bg-color: var(--note-bg);
+  --view-fg-color: var(--note-fg);
+  background-color: var(--note-bg);
+  color: var(--note-fg);
+}
+
+window.note headerbar { min-height: 36px; }
+
+window.note textview,
+window.note textview > text {
+  background: none;
+  color: var(--note-fg);
+  caret-color: var(--note-fg);
+}
+
+/* The tools stay out of the way until the note is in use. */
+window.note .tools { padding: 2px 6px 6px; }
+window.note .tools button { min-width: 28px; min-height: 28px; padding: 0 6px; }
+window.note:backdrop .tools { opacity: 0.35; }
+
+button.swatch {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 100%;
+  color: var(--note-fg);
+  background: var(--note-bar);
+  box-shadow: inset 0 0 0 1px alpha(var(--note-fg), 0.25);
+}
+button.swatch:checked { box-shadow: inset 0 0 0 2px var(--note-fg); }
+
+flowboxchild.note-card { padding: 0; border-radius: 12px; }
+
+.note-card > box {
+  padding: 12px 8px 6px 14px;
+  border-radius: 12px;
+  background-color: var(--note-bg);
+  color: var(--note-fg);
+  box-shadow: 0 1px 3px alpha(black, 0.2);
+}
+.note-card:hover > box { background-color: var(--note-bar); }
+.note-card .date { font-size: smaller; opacity: 0.75; }
+.note-card button { min-width: 28px; min-height: 28px; padding: 0; }
