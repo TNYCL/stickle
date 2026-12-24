@@ -22,6 +22,11 @@ pub struct WindowState {
     pub open: bool,
     pub width: i32,
     pub height: i32,
+    /// Kept on top of other windows.
+    pub pinned: bool,
+    /// Where the person last put it. None until they move it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position: Option<(i32, i32)>,
 }
 
 impl Default for WindowState {
@@ -30,6 +35,8 @@ impl Default for WindowState {
             open: false,
             width: 420,
             height: 590,
+            pinned: false,
+            position: None,
         }
     }
 }
@@ -69,10 +76,20 @@ mod tests {
             open: true,
             width: 250,
             height: 400,
+            pinned: true,
+            position: Some((-20, 60)),
         };
         state.windows.insert(NoteId::new("a").unwrap(), window);
         state.save(&path).unwrap();
         assert_eq!(State::load(&path), state);
+
+        let older = r#"{"windows": {"a": {"open": true, "width": 250, "height": 400}}}"#;
+        std::fs::write(&path, older).unwrap();
+        let window = State::load(&path).windows[&NoteId::new("a").unwrap()];
+        assert_eq!(
+            (window.width, window.pinned, window.position),
+            (250, false, None)
+        );
 
         std::fs::write(&path, "{ half a fi").unwrap();
         assert_eq!(State::load(&path), State::default());

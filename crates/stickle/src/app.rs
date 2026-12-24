@@ -13,6 +13,7 @@ use stickle_core::{Change, Color, NoteId, State, Store};
 use crate::debounce::Debounce;
 use crate::note_window::NoteWindow;
 use crate::overview::Overview;
+use crate::shell::{Event, Shell, window_path};
 use crate::style;
 
 pub const APP_ID: &str = "io.github.tnycl.Stickle";
@@ -29,6 +30,9 @@ pub struct App {
     overview_timer: Debounce,
     monitor: OnceCell<gio::FileMonitor>,
     rescan_timer: Debounce,
+    shell: OnceCell<Shell>,
+    /// The extension is running, so notes can be pinned.
+    can_pin: Cell<bool>,
     started: Cell<bool>,
 }
 
@@ -103,9 +107,12 @@ impl App {
             overview_timer: Debounce::default(),
             monitor: OnceCell::new(),
             rescan_timer: Debounce::default(),
+            shell: OnceCell::new(),
+            can_pin: Cell::new(false),
             started: Cell::new(false),
         });
         app.add_actions();
+        app.connect_shell();
         app.watch_folder();
         app.back_up_daily();
         app.quit_on_signals();
@@ -123,7 +130,16 @@ impl App {
     /// Handles a launch. The first one brings back the notes that were open.
     fn show(self: &Rc<Self>, new: bool, list: bool) {
         let restored = !self.started.replace(true) && self.reopen_notes();
-        if new {
+        if new && restored {
+            // The shell focuses whichever window comes up last, and that has to
+            // be the new note.
+            let app = Rc::downgrade(self);
+            glib::timeout_add_local_once(Duration::from_millis(250), move || {
+                if let Some(app) = app.upgrade() {
+                    app.new_note();
+                }
+            });
+        } else if new {
             self.new_note();
         } else if list || !(restored || self.store.borrow().recent().is_empty()) {
             self.show_overview();
@@ -158,15 +174,21 @@ impl App {
         let Some(note) = self.store.borrow().get(id).cloned() else {
             return;
         };
-        let size = {
+        let state = {
             let mut state = self.state.borrow_mut();
             let window = state.windows.entry(id.clone()).or_default();
             window.open = true;
             *window
         };
-        let window = NoteWindow::new(self, &note, size);
+        let window = NoteWindow::new(self, &note, state);
+        window.set_can_pin(self.can_pin.get());
+        if let Some(shell) = self.shell.get() {
+            shell.open(&window_path(&self.gtk, &window.window), &state);
+        }
         self.windows.borrow_mut().insert(id.clone(), window.clone());
-        window.window.present();
+        // Not present(): the shell focuses a new window by itself, but when asked
+        // for it several times at launch it turns some down and announces them.
+        window.window.set_visible(true);
         self.save_state_later();
     }
 
@@ -240,6 +262,74 @@ impl App {
         self.save_state_later();
     }
 
+    /// Pins a note or lets it go, by its button or shortcut.
+    pub fn set_pinned(self: &Rc<Self>, id: &NoteId, pinned: bool) {
+        let window = self.windows.borrow().get(id).cloned();
+        if let (Some(shell), Some(window)) = (self.shell.get(), window) {
+            shell.set_above(&window_path(&self.gtk, &window.window), pinned);
+            self.pinned_changed(&window, pinned);
+        }
+    }
+
+    fn pinned_changed(self: &Rc<Self>, window: &NoteWindow, pinned: bool) {
+        window.show_pinned(pinned);
+        if let Some(state) = self.state.borrow_mut().windows.get_mut(window.id()) {
+            state.pinned = pinned;
+        }
+        self.save_state_later();
+    }
+
+    fn connect_shell(self: &Rc<Self>) {
+        let app = Rc::downgrade(self);
+        let shell = Shell::connect(&self.gtk, move |event| {
+            if let Some(app) = app.upgrade() {
+                app.shell_event(event);
+            }
+        });
+        if let Some(shell) = shell {
+            let _ = self.shell.set(shell);
+        }
+    }
+
+    fn shell_event(self: &Rc<Self>, event: Event) {
+        let windows: Vec<_> = self.windows.borrow().values().cloned().collect();
+        let find = |path: String| {
+            let is_it = |window: &&Rc<NoteWindow>| window_path(&self.gtk, &window.window) == path;
+            windows.iter().find(is_it)
+        };
+        match event {
+            Event::Available => {
+                self.can_pin.set(true);
+                for window in &windows {
+                    window.set_can_pin(true);
+                    // The extension starts over after the screen was locked.
+                    let state = self.state.borrow().windows.get(window.id()).copied();
+                    if let (Some(shell), Some(state)) = (self.shell.get(), state) {
+                        let path = window_path(&self.gtk, &window.window);
+                        shell.set_above(&path, state.pinned);
+                    }
+                }
+            }
+            Event::Gone => {
+                self.can_pin.set(false);
+                windows.iter().for_each(|window| window.set_can_pin(false));
+            }
+            Event::AboveChanged(path, above) => {
+                if let Some(window) = find(path) {
+                    self.pinned_changed(window, above);
+                }
+            }
+            Event::Moved(path, position) => {
+                if let Some(window) = find(path)
+                    && let Some(state) = self.state.borrow_mut().windows.get_mut(window.id())
+                {
+                    state.position = Some(position);
+                }
+                self.save_state_later();
+            }
+        }
+    }
+
     /// New notes start in the color that was picked last.
     pub fn remember_color(self: &Rc<Self>, color: Color) {
         self.state.borrow_mut().last_color = color;
@@ -300,6 +390,7 @@ impl App {
             ("app.quit", &["<Control>q"]),
             ("win.close", &["<Control>w"]),
             ("win.checklist", &["<Control>l"]),
+            ("win.pin", &["<Control>p"]),
             ("win.toggle-done", &["<Control>Return", "<Control>KP_Enter"]),
             (
                 "win.bigger",

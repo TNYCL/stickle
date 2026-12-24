@@ -1,0 +1,6 @@
+{
+  "uuid": "stickle@tnycl.github.io",
+  "name": "Stickle",
+  "description": "Keeps Stickle notes on top of other windows and puts them back where they were. Needs the Stickle app.",
+  "shell-version": ["50"]
+}

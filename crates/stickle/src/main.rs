@@ -3,6 +3,7 @@ mod debounce;
 mod editor;
 mod note_window;
 mod overview;
+mod shell;
 mod style;
 
 fn main() -> gtk::glib::ExitCode {

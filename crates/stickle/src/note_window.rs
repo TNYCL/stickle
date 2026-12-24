@@ -25,6 +25,7 @@ pub struct NoteWindow {
     pub window: adw::ApplicationWindow,
     editor: Editor,
     banner: adw::Banner,
+    pin: gtk::ToggleButton,
     font_size: Cell<u32>,
     /// The editor has text that is not in the file.
     dirty: Cell<bool>,
@@ -34,7 +35,7 @@ pub struct NoteWindow {
 }
 
 impl NoteWindow {
-    pub fn new(app: &Rc<App>, note: &Note, size: WindowState) -> Rc<NoteWindow> {
+    pub fn new(app: &Rc<App>, note: &Note, state: WindowState) -> Rc<NoteWindow> {
         let editor = Editor::new(&note.body);
         editor.cursor_to_end();
 
@@ -50,6 +51,12 @@ impl NoteWindow {
             .build();
         header.pack_start(&new);
         header.pack_end(&menu);
+        let pin = gtk::ToggleButton::builder()
+            .icon_name("view-pin-symbolic")
+            .tooltip_text("Keep on Top (Ctrl+P)")
+            .action_name("win.pin")
+            .build();
+        header.pack_end(&pin);
 
         let banner = adw::Banner::new("");
         banner.connect_button_clicked(|banner| banner.set_revealed(false));
@@ -64,8 +71,8 @@ impl NoteWindow {
 
         let window = adw::ApplicationWindow::builder()
             .application(app.gtk())
-            .default_width(size.width)
-            .default_height(size.height)
+            .default_width(state.width)
+            .default_height(state.height)
             .width_request(180)
             .height_request(140)
             .content(&content)
@@ -81,6 +88,7 @@ impl NoteWindow {
             window,
             editor,
             banner,
+            pin,
             font_size: Cell::new(0),
             dirty: Cell::new(false),
             loading: Cell::new(false),
@@ -88,7 +96,7 @@ impl NoteWindow {
         });
         this.show_font_size(note.font_size);
         this.update_title();
-        this.add_actions(note.color);
+        this.add_actions(note.color, state.pinned);
         this.connect();
         this
     }
@@ -146,7 +154,7 @@ impl NoteWindow {
         });
     }
 
-    fn add_actions(self: &Rc<Self>, color: Color) {
+    fn add_actions(self: &Rc<Self>, color: Color, pinned: bool) {
         let action = |name: &str, run: fn(&Rc<NoteWindow>)| {
             let action = gio::SimpleAction::new(name, None);
             action.connect_activate(clone!(
@@ -185,6 +193,39 @@ impl NoteWindow {
             }
         ));
         self.window.add_action(&color);
+
+        let pin = gio::SimpleAction::new_stateful("pin", None, &pinned.to_variant());
+        pin.connect_activate(clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |action, _| {
+                let pinned = action
+                    .state()
+                    .and_then(|state| state.get())
+                    .unwrap_or(false);
+                if let Some(app) = this.app.upgrade() {
+                    app.set_pinned(&this.id, !pinned);
+                }
+            }
+        ));
+        self.window.add_action(&pin);
+    }
+
+    pub fn id(&self) -> &NoteId {
+        &self.id
+    }
+
+    /// Pinning needs the GNOME extension. Without it there is no button.
+    pub fn set_can_pin(&self, can_pin: bool) {
+        self.pin.set_visible(can_pin);
+        let action = self.window.lookup_action("pin");
+        if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+            action.set_enabled(can_pin);
+        }
+    }
+
+    pub fn show_pinned(&self, pinned: bool) {
+        self.window.change_action_state("pin", &pinned.to_variant());
     }
 
     pub fn is_dirty(&self) -> bool {

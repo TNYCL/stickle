@@ -5,10 +5,10 @@ Sticky notes for the Linux desktop, written in Rust with GTK 4 and libadwaita.
 - Checklists, seven colors, light and dark style, adjustable text size
 - All notes in one window, with search that ignores case and accents
 - Notes that were open come back when Stickle starts
+- On GNOME, notes can stay on top of other windows and open where you left them
 - Trash that keeps deleted notes for 30 days, and daily backups for two weeks
 
-Stickle is in early development. Keeping notes on top of other windows and
-remembering their position is not there yet.
+Stickle is in early development.
 
 ## Your notes are plain files
 
@@ -29,6 +29,22 @@ cargo run --release
 `stickle --new` writes a new note and `stickle --list` shows all of them. Both also
 work while Stickle is running.
 
+## The GNOME extension
+
+On Wayland an app cannot keep its windows on top or choose where they open, so on
+GNOME a small extension does it. It has been tested on GNOME 50. Without it Stickle
+works the same, minus the pin button.
+
+```sh
+cp -r extension ~/.local/share/gnome-shell/extensions/stickle@tnycl.github.io
+```
+
+Log out and in, then run:
+
+```sh
+gnome-extensions enable stickle@tnycl.github.io
+```
+
 ## Keys
 
 | Key | Action |
@@ -37,6 +53,7 @@ work while Stickle is running.
 | Ctrl+Shift+F | All notes |
 | Ctrl+L | Turn lines into a checklist, or back |
 | Ctrl+Enter | Check or uncheck an item |
+| Ctrl+P | Keep the note on top, or stop |
 | Ctrl++, Ctrl+−, Ctrl+0 | Text size |
 | Ctrl+W | Close the note |
 | Ctrl+Q | Quit |
@@ -46,6 +63,7 @@ work while Stickle is running.
 - `crates/stickle-core` stores and searches notes. It has no GTK in it, and its tests
   cover the ways a note could get lost.
 - `crates/stickle` is the app.
+- `extension` is the GNOME Shell extension. The app talks to it over D-Bus.
 
 ## License
 
