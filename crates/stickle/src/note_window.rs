@@ -1,10 +1,11 @@
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::glib::{self, clone};
 use gtk::{gio, pango};
+use stickle_core::rich::Style;
 use stickle_core::{
     Color, DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE, Note, NoteId, Saved, WindowState,
     summary,
@@ -14,23 +15,25 @@ use crate::app::App;
 use crate::debounce::Debounce;
 use crate::editor::Editor;
 use crate::style;
+use crate::toolbar::Toolbar;
 
 const SAVE_DELAY: Duration = Duration::from_secs(1);
 const RETRY_DELAY: Duration = Duration::from_secs(5);
 const FONT_STEP: u32 = 2;
+/// The actions for the styles, in the order of `Style::ALL`.
+const STYLE_ACTIONS: [&str; 4] = ["highlight", "strike", "bold", "italic"];
 
 pub struct NoteWindow {
     app: Weak<App>,
     id: NoteId,
     pub window: adw::ApplicationWindow,
-    editor: Editor,
+    editor: Rc<Editor>,
+    toolbar: OnceCell<Rc<Toolbar>>,
     banner: adw::Banner,
     pin: gtk::ToggleButton,
     font_size: Cell<u32>,
     /// The editor has text that is not in the file.
     dirty: Cell<bool>,
-    /// The text is being loaded, not typed.
-    loading: Cell<bool>,
     save_timer: Debounce,
 }
 
@@ -87,16 +90,27 @@ impl NoteWindow {
             id: note.id.clone(),
             window,
             editor,
+            toolbar: OnceCell::new(),
             banner,
             pin,
             font_size: Cell::new(0),
             dirty: Cell::new(false),
-            loading: Cell::new(false),
             save_timer: Debounce::default(),
         });
         this.show_font_size(note.font_size);
         this.update_title();
         this.add_actions(note.color, state.pinned);
+        this.add_format_actions();
+        let toolbar = Toolbar::new(
+            &this.editor.view,
+            &scroller,
+            clone!(
+                #[weak]
+                this,
+                move || this.show_format()
+            ),
+        );
+        let _ = this.toolbar.set(toolbar);
         this.connect();
         this
     }
@@ -107,9 +121,10 @@ impl NoteWindow {
             self,
             move || {
                 this.update_title();
-                if !this.loading.get() {
-                    this.dirty.set(true);
-                    this.save_later(SAVE_DELAY);
+                this.dirty.set(true);
+                this.save_later(SAVE_DELAY);
+                if let Some(toolbar) = this.toolbar.get() {
+                    toolbar.update_later();
                 }
             }
         ));
@@ -119,6 +134,9 @@ impl NoteWindow {
             move |window| {
                 if !window.is_active() {
                     this.flush();
+                }
+                if let Some(toolbar) = this.toolbar.get() {
+                    toolbar.update_later();
                 }
             }
         ));
@@ -166,7 +184,7 @@ impl NoteWindow {
         };
         action("close", |this| this.window.close());
         action("trash", |this| this.trash());
-        action("checklist", |this| this.editor.toggle_checklist());
+        action("move-to-new-note", |this| this.move_to_new_note());
         action("toggle-done", |this| this.editor.toggle_done());
         action("bigger", |this| {
             this.set_font_size(this.font_size.get() + FONT_STEP)
@@ -209,6 +227,57 @@ impl NoteWindow {
             }
         ));
         self.window.add_action(&pin);
+    }
+
+    /// The buttons of the toolbar show the state of these.
+    fn add_format_actions(self: &Rc<Self>) {
+        let toggle = |name: &str, run: Box<dyn Fn(&Editor)>| {
+            let action = gio::SimpleAction::new_stateful(name, None, &false.to_variant());
+            action.connect_activate(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| {
+                    run(&this.editor);
+                    this.show_format();
+                }
+            ));
+            self.window.add_action(&action);
+        };
+        for (name, style) in STYLE_ACTIONS.into_iter().zip(Style::ALL) {
+            toggle(name, Box::new(move |editor| editor.toggle_style(style)));
+        }
+        toggle("heading", Box::new(Editor::toggle_heading));
+        toggle("checklist", Box::new(Editor::toggle_checklist));
+    }
+
+    fn show_format(&self) {
+        let format = self.editor.format();
+        let show = |name: &str, on: bool| self.window.change_action_state(name, &on.to_variant());
+        for (name, on) in STYLE_ACTIONS.into_iter().zip(format.styles) {
+            show(name, on);
+        }
+        show("heading", format.heading);
+        show("checklist", format.checklist);
+    }
+
+    fn move_to_new_note(self: &Rc<Self>) {
+        let (Some(app), Some(text)) = (self.app.upgrade(), self.editor.selected_markdown()) else {
+            return;
+        };
+        // The text leaves this note only once it is saved in the other.
+        if app.new_note().is_some_and(|new| new.fill(&text)) {
+            self.editor.delete_moved();
+            self.flush();
+        }
+    }
+
+    /// Puts text in a new note and saves it.
+    fn fill(self: &Rc<Self>, markdown: &str) -> bool {
+        self.editor.set_markdown(markdown);
+        self.editor.cursor_to_end();
+        self.update_title();
+        self.dirty.set(true);
+        self.flush()
     }
 
     pub fn id(&self) -> &NoteId {
@@ -295,9 +364,7 @@ impl NoteWindow {
 
     /// Shows what is in the store after another program changed the file.
     pub fn reload(&self, note: &Note) {
-        self.loading.set(true);
         self.editor.set_markdown(&note.body);
-        self.loading.set(false);
         style::set_color(&self.window, note.color);
         self.window
             .change_action_state("color", &note.color.name().to_variant());

@@ -159,7 +159,7 @@ impl App {
         !open.is_empty()
     }
 
-    fn new_note(self: &Rc<Self>) {
+    pub fn new_note(self: &Rc<Self>) -> Option<Rc<NoteWindow>> {
         let color = {
             let store = self.store.borrow();
             let windows = self.windows.borrow();
@@ -173,6 +173,7 @@ impl App {
         self.state.borrow_mut().last_color = Some(color);
         let id = self.store.borrow_mut().create(color);
         self.open_note(&id);
+        self.windows.borrow().get(&id).cloned()
     }
 
     pub fn open_note(self: &Rc<Self>, id: &NoteId) {
@@ -390,7 +391,9 @@ impl App {
             ));
             self.gtk.add_action(&action);
         };
-        action("new", |app| app.new_note());
+        action("new", |app| {
+            app.new_note();
+        });
         action("overview", |app| app.show_overview());
         action("open-folder", |app| app.open_folder());
         action("quit", |app| app.quit());
@@ -400,6 +403,10 @@ impl App {
             ("app.quit", &["<Control>q"]),
             ("win.close", &["<Control>w"]),
             ("win.checklist", &["<Control>l"]),
+            ("win.bold", &["<Control>b"]),
+            ("win.italic", &["<Control>i"]),
+            ("win.strike", &["<Control><Shift>x"]),
+            ("win.highlight", &["<Control><Shift>h"]),
             ("win.pin", &["<Control>p"]),
             ("win.toggle-done", &["<Control>Return", "<Control>KP_Enter"]),
             (

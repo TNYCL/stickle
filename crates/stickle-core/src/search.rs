@@ -1,8 +1,8 @@
-use crate::Note;
+use crate::{Note, rich};
 
 /// True when the note has every word of the query, ignoring case and accents.
 pub fn matches(note: &Note, query: &str) -> bool {
-    let body = fold(&note.body);
+    let body = fold(&rich::plain(&note.body));
     fold(query)
         .split_whitespace()
         .all(|word| body.contains(word))
@@ -42,7 +42,7 @@ mod tests {
             Color::Yellow,
             Timestamp::UNIX_EPOCH,
         );
-        note.body = "Çözüm: IŞIK aç, İstanbul".into();
+        note.body = "Çözüm: **IŞIK** aç, İstanbul".into();
         for query in [
             "cozum",
             "ÇÖZÜM",
@@ -51,6 +51,7 @@ mod tests {
             "istanbul",
             "İSTANBUL",
             "aç çözüm",
+            "ışık aç",
             "",
         ] {
             assert!(matches(&note, query), "{query}");

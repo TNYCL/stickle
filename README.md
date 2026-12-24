@@ -2,6 +2,8 @@
 
 Sticky notes for the Linux desktop, written in Rust with GTK 4 and libadwaita.
 
+- Select text for a toolbar: bold, italic, strikethrough, highlight, heading,
+  checklist, or move it to a new note
 - Checklists, light and dark style, adjustable text size
 - Seven colors, and each new note gets a different one
 - All notes in one window, with search that ignores case and accents
@@ -16,6 +18,9 @@ Stickle is in early development.
 Each note is a Markdown file in `~/.local/share/stickle/notes`, so you can read,
 back up or sync them with other programs. Stickle picks up outside changes. If a
 note was changed in both places, it keeps both versions.
+
+Formatting is saved as Markdown marks. Highlighted text is saved as `==text==`,
+which some other programs show as it is.
 
 ## Build and run
 
@@ -52,6 +57,8 @@ gnome-extensions enable stickle@tnycl.github.io
 | --- | --- |
 | Ctrl+N | New note |
 | Ctrl+Shift+F | All notes |
+| Ctrl+B, Ctrl+I | Bold, italic |
+| Ctrl+Shift+X, Ctrl+Shift+H | Strikethrough, highlight |
 | Ctrl+L | Turn lines into a checklist, or back |
 | Ctrl+Enter | Check or uncheck an item |
 | Ctrl+P | Keep the note on top, or stop |
@@ -61,8 +68,9 @@ gnome-extensions enable stickle@tnycl.github.io
 
 ## Code
 
-- `crates/stickle-core` stores and searches notes. It has no GTK in it, and its tests
-  cover the ways a note could get lost.
+- `crates/stickle-core` stores and searches notes and turns Markdown into formatted
+  text and back. It has no GTK in it, and its tests cover the ways a note could get
+  lost.
 - `crates/stickle` is the app.
 - `extension` is the GNOME Shell extension. The app talks to it over D-Bus.
 

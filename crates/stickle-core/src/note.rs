@@ -3,7 +3,7 @@ use std::fmt;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::checklist;
+use crate::{checklist, rich};
 
 pub const MIN_FONT_SIZE: u32 = 8;
 pub const MAX_FONT_SIZE: u32 = 40;
@@ -169,8 +169,8 @@ impl Note {
 /// The first line with text in it, without list or heading marks, and the
 /// lines after it as the editor shows them.
 pub fn summary(markdown: &str) -> (String, String) {
-    let display = checklist::to_display(markdown);
-    let mut lines = display.lines();
+    let plain = rich::plain(markdown);
+    let mut lines = plain.lines();
     let title = lines
         .by_ref()
         .map(plain_text)
@@ -183,7 +183,7 @@ pub fn summary(markdown: &str) -> (String, String) {
 
 fn plain_text(line: &str) -> &str {
     let text = checklist::parse_line(line).map_or(line, |item| item.text);
-    text.trim().trim_start_matches('#').trim_start()
+    text.trim()
 }
 
 /// Splits off a leading "---" block, if there is one and it looks like
@@ -304,7 +304,7 @@ mod tests {
     fn summary_strips_marks() {
         let pair = |title: &str, rest: &str| (title.to_owned(), rest.to_owned());
         assert_eq!(summary("\n## Plan\n- [ ] a\nb"), pair("Plan", "☐ a\nb"));
-        assert_eq!(summary("- [x] milk"), pair("milk", ""));
+        assert_eq!(summary("- [x] ~~milk~~"), pair("milk", ""));
         assert_eq!(summary(" \n"), pair("", ""));
     }
 
