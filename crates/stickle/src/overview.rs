@@ -124,6 +124,14 @@ impl Overview {
             self,
             move |_| this.refresh()
         ));
+        // Typing anywhere searches. The entry then needs the focus, or a space
+        // would open the note that has it.
+        self.search.connect_changed(|search| {
+            let text = search.delegate().and_downcast::<gtk::Text>();
+            if let Some(text) = text.filter(|text| !text.has_focus() && text.text_length() > 0) {
+                text.grab_focus_without_selecting();
+            }
+        });
         self.trash.connect_toggled(clone!(
             #[weak(rename_to = this)]
             self,
