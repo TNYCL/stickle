@@ -32,7 +32,9 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      # Without these rights root cannot write to read-only folders either, which
+      # one of the tests relies on.
+      - run: setpriv --bounding-set -dac_override,-dac_read_search cargo test --locked
       - run: desktop-file-validate data/*.desktop
       - run: appstreamcli validate --no-net data/*.metainfo.xml
       - run: packaging/build-deb.sh
