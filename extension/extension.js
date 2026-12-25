@@ -41,6 +41,8 @@ const INTERFACE = `
 
 // Tiling moves a window a little after the person lets go of it.
 const SETTLE_MS = 400;
+const GAP = 12;
+const STEP = 46;
 
 export default class StickleExtension extends Extension {
     enable() {
@@ -113,10 +115,41 @@ export default class StickleExtension extends Extension {
         if (!config.get_is_initial())
             return;
         const note = this._noteOf(window);
+        // The shell gives no focus to a window that opens behind one on top, and
+        // typing would go on in the old note.
+        if (note && keyOf(global.display.focus_window)) {
+            window.connectObject('shown', () => {
+                if (!note.place)
+                    this._moveOffPinned(window);
+                window.activate(global.get_current_time());
+            }, this);
+        }
         if (note?.place)
             config.set_position(...fitOnScreen(note.place));
         if (note?.above)
             setAbove(window, true);
+    }
+
+    _moveOffPinned(window) {
+        const frame = window.get_frame_rect();
+        const others = global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .filter(other => other !== window && this._noteOf(other) &&
+                other.get_workspace() === window.get_workspace());
+        const pinned = others.find(other =>
+            this._noteOf(other).above && other.get_frame_rect().overlap(frame));
+        if (!pinned)
+            return;
+
+        let [x, y] = beside(pinned, frame);
+        // Leaves the top of the notes that are there already in sight.
+        const taken = others.map(other => other.get_frame_rect());
+        for (let i = 0; i < others.length; i++) {
+            if (taken.some(rect => rect.x === x && rect.y === y))
+                [x, y] = fitOnScreen({x: x + STEP, y: y + STEP, width: frame.width, height: frame.height});
+        }
+        window.move_frame(false, x, y);
+        this._reportPlace(window);
     }
 
     _reportAbove(window) {
@@ -161,7 +194,7 @@ function keyFor(busName, path) {
 
 // Null for every window that is not Stickle's.
 function keyOf(window) {
-    if (window.get_gtk_application_id() !== APP_ID)
+    if (window?.get_gtk_application_id() !== APP_ID)
         return null;
     return keyFor(window.get_gtk_unique_bus_name(), window.get_gtk_window_object_path());
 }
@@ -176,6 +209,17 @@ function setAbove(window, above) {
         window.make_above();
     else
         window.unmake_above();
+}
+
+// Right of the window, or left of it when there is more room.
+function beside(window, {width, height}) {
+    const frame = window.get_frame_rect();
+    const area = window.get_work_area_current_monitor();
+    const right = frame.x + frame.width + GAP;
+    const left = frame.x - GAP - width;
+    const roomRight = area.x + area.width - right;
+    const x = roomRight >= width || roomRight >= frame.x - area.x ? right : left;
+    return fitOnScreen({x, y: frame.y, width, height});
 }
 
 // A monitor may be gone since the note was last open.
