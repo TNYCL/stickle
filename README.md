@@ -1,6 +1,10 @@
+<img src="data/io.github.tnycl.Stickle.svg" width="96" alt="">
+
 # Stickle
 
 Sticky notes for the Linux desktop, written in Rust with GTK 4 and libadwaita.
+
+![Three notes on a desktop, with the toolbar open over selected text](docs/screenshot.png)
 
 - Select text for a toolbar: bold, italic, strikethrough, highlight, heading,
   checklist, or move it to a new note
@@ -12,6 +16,20 @@ Sticky notes for the Linux desktop, written in Rust with GTK 4 and libadwaita.
 - Trash that keeps deleted notes for 30 days, and daily backups for two weeks
 
 Stickle is in early development.
+
+## Install
+
+Stickle runs on Ubuntu 26.04 and Debian 13. It needs GTK 4.16 and libadwaita 1.6, so
+Ubuntu 24.04 is too old. Download the `.deb` for amd64 from
+[Releases](https://github.com/TNYCL/stickle/releases), then run this in the folder
+with the file:
+
+```sh
+sudo apt install ./stickle_0.1.0_amd64.deb
+```
+
+Stickle is then in your app menu. To remove it, run `sudo apt remove stickle`. Your
+notes stay.
 
 ## Your notes are plain files
 
@@ -32,6 +50,8 @@ sudo apt install libgtk-4-dev libadwaita-1-dev
 cargo run --release
 ```
 
+`packaging/build-deb.sh` builds the `.deb` into `target`.
+
 `stickle --new` writes a new note and `stickle --list` shows all of them. Both also
 work while Stickle is running.
 
@@ -40,6 +60,9 @@ work while Stickle is running.
 On Wayland an app cannot keep its windows on top or choose where they open, so on
 GNOME a small extension does it. It has been tested on GNOME 50. Without it Stickle
 works the same, minus the pin button.
+
+The `.deb` includes the extension but leaves it off. If you built Stickle yourself,
+copy it first:
 
 ```sh
 cp -r extension ~/.local/share/gnome-shell/extensions/stickle@tnycl.github.io
@@ -72,6 +95,7 @@ gnome-extensions enable stickle@tnycl.github.io
   text and back. It has no GTK in it, and its tests cover the ways a note could get
   lost.
 - `crates/stickle` is the app.
+- `data` has the icon and the app menu entry, and `packaging` builds the `.deb`.
 - `extension` is the GNOME Shell extension. The app talks to it over D-Bus.
 
 ## License

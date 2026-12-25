@@ -55,6 +55,7 @@ pub fn run() -> glib::ExitCode {
         app,
         move |gtk| {
             style::load();
+            gtk::Window::set_default_icon_name(APP_ID);
             match App::new(gtk) {
                 Ok(new) => {
                     let _ = app.set(new);

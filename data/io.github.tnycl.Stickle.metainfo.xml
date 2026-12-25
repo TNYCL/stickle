@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.tnycl.Stickle</id>
+  <name>Stickle</name>
+  <summary>Sticky notes that stay out of your way</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.tnycl">
+    <name>TNYCL</name>
+  </developer>
+  <description>
+    <p>Stickle puts colorful notes on your desktop. Select text to format it, turn lines into a checklist, and find any note with search.</p>
+    <p>Each note is a plain Markdown file on your computer. Deleted notes stay in the trash for 30 days, and Stickle makes daily backups.</p>
+  </description>
+  <launchable type="desktop-id">io.github.tnycl.Stickle.desktop</launchable>
+  <url type="homepage">https://github.com/TNYCL/stickle</url>
+  <url type="bugtracker">https://github.com/TNYCL/stickle/issues</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#ffe27a</color>
+    <color type="primary" scheme_preference="dark">#554b1c</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-25">
+      <description><p>First release.</p></description>
+    </release>
+  </releases>
+</component>

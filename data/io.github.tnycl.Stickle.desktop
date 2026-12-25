@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Stickle
+GenericName=Sticky Notes
+Comment=Write sticky notes on your desktop
+Exec=stickle
+Icon=io.github.tnycl.Stickle
+Terminal=false
+Categories=GNOME;GTK;Utility;
+Keywords=note;notes;sticky;memo;todo;checklist;
+StartupNotify=true
+StartupWMClass=io.github.tnycl.Stickle
+Actions=new;list;
+
+[Desktop Action new]
+Name=New Note
+Exec=stickle --new
+
+[Desktop Action list]
+Name=All Notes
+Exec=stickle --list
