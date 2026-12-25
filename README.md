@@ -20,7 +20,18 @@ Stickle is in early development.
 ## Install
 
 Stickle runs on Ubuntu 26.04 and Debian 13. It needs GTK 4.16 and libadwaita 1.6, so
-Ubuntu 24.04 is too old. Download the `.deb` for amd64 from
+Ubuntu 24.04 is too old. On amd64, add the apt repository and install it from there:
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/tnycl.gpg https://apt.tnycl.com/tnycl.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/tnycl.gpg] https://apt.tnycl.com stable main" | sudo tee /etc/apt/sources.list.d/tnycl.list
+sudo apt update
+sudo apt install stickle
+```
+
+New versions then come with `sudo apt upgrade`.
+
+Without the repository, download the `.deb` from
 [Releases](https://github.com/TNYCL/stickle/releases), then run this in the folder
 with the file:
 
