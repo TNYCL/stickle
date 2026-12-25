@@ -36,7 +36,7 @@ Without the repository, download the `.deb` from
 with the file:
 
 ```sh
-sudo apt install ./stickle_0.1.0_amd64.deb
+sudo apt install ./stickle_0.1.1_amd64.deb
 ```
 
 Stickle is then in your app menu. To remove it, run `sudo apt remove stickle`. Your

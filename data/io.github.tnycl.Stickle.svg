@@ -2,10 +2,13 @@
   <defs>
     <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffe27a"/>
-      <stop offset="1" stop-color="#f8c933"/>
+      <stop offset="1" stop-color="#f7bf26"/>
     </linearGradient>
   </defs>
-  <path d="M24 12H104a12 12 0 0 1 12 12V86L86 116H24a12 12 0 0 1-12-12V24a12 12 0 0 1 12-12Z" fill="url(#paper)"/>
-  <path d="M116 86H96a10 10 0 0 0-10 10v20Z" fill="#d99a10"/>
-  <path d="M77 38C71 27 41 25 41 43C41 60 77 53 77 71C77 89 45 87 39 75" fill="none" stroke="#3d2e0a" stroke-width="11.5" stroke-linecap="round"/>
+  <rect x="22" y="16" width="92" height="92" rx="15" fill="#a78bda" transform="rotate(9 68 62)"/>
+  <g transform="rotate(-4 58 68)">
+    <path d="M26 22H90a14 14 0 0 1 14 14V86L76 114H26a14 14 0 0 1-14-14V36a14 14 0 0 1 14-14Z" fill="url(#paper)"/>
+    <path d="M104 86H86a10 10 0 0 0-10 10V114Z" fill="#d48f08"/>
+    <path d="M69 46C63 36 36 36 36 52C36 67 70 60 70 77C70 93 42 92 35 80" fill="none" stroke="#3d2e0a" stroke-width="11.5" stroke-linecap="round"/>
+  </g>
 </svg>
