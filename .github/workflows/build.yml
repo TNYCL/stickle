@@ -1,0 +1,79 @@
+# Checks every change. A tag such as v0.1.1 also becomes a GitHub release, which
+# the TNYCL/apt repository then picks up.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The oldest system we support, so the package runs on newer ones too.
+    container: debian:13
+    env:
+      RUST_VERSION: "1.100.1"
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates \
+            curl git libadwaita-1-dev libgtk-4-dev desktop-file-utils appstream
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
+            --component rustfmt,clippy --default-toolchain "$RUST_VERSION"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@v7
+      - name: Compare the tag with the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: desktop-file-validate data/*.desktop
+      - run: appstreamcli validate --no-net data/*.metainfo.xml
+      - run: packaging/build-deb.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: target/*.deb
+          if-no-files-found: error
+
+  install:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        system: ["ubuntu:26.04", "debian:13"]
+    container: ${{ matrix.system }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: deb
+      - run: apt-get update
+      - run: apt-get install -y --no-install-recommends ./*.deb
+      - run: stickle --version
+      - run: apt-get remove -y stickle
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: deb
+      - name: Publish with the tag's message as the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          object=$(gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
+          gh api "repos/$GH_REPO/git/tags/$object" --jq .message > notes.md
+          gh release create "$GITHUB_REF_NAME" ./*.deb --verify-tag \
+            --title "Stickle ${GITHUB_REF_NAME#v}" --notes-file notes.md
